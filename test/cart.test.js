@@ -133,6 +133,29 @@ test("a fixed discount larger than the subtotal floors the total at zero", () =>
   assert.equal(cart.total(), 0);
 });
 
+test("a fixed discount exactly equal to the subtotal brings the total to zero", () => {
+  const cart = new Cart();
+  cart.addItem({ sku: "A", unitPrice: 500 });
+  cart.applyCoupon({ type: "fixed", value: 500 });
+  assert.equal(cart.total(), 0);
+});
+
+test("a coupon applies when the subtotal exactly equals the minimum subtotal", () => {
+  const cart = new Cart();
+  cart.addItem({ sku: "A", unitPrice: 1000 });
+  cart.applyCoupon({ type: "fixed", value: 300, minSubtotal: 1000 });
+  assert.equal(cart.total(), 700);
+});
+
+test("a percentage coupon at the boundary values 1 and 100 discounts correctly", () => {
+  const cart = new Cart();
+  cart.addItem({ sku: "A", unitPrice: 1000 });
+  cart.applyCoupon({ type: "percentage", value: 1 });
+  assert.equal(cart.total(), 990);
+  cart.applyCoupon({ type: "percentage", value: 100 });
+  assert.equal(cart.total(), 0);
+});
+
 test("applyCoupon rejects an invalid type", () => {
   const cart = new Cart();
   assert.throws(() => cart.applyCoupon({ type: "bogus", value: 10 }), TypeError);
@@ -160,6 +183,11 @@ test("applyCoupon rejects an invalid minSubtotal", () => {
 test("applyCoupon rejects an unparseable expiresOn", () => {
   const cart = new Cart();
   assert.throws(() => cart.applyCoupon({ type: "fixed", value: 100, expiresOn: "not-a-date" }), TypeError);
+});
+
+test("applyCoupon rejects an expiresOn that is not a real calendar date", () => {
+  const cart = new Cart();
+  assert.throws(() => cart.applyCoupon({ type: "fixed", value: 100, expiresOn: "2026-02-30" }), TypeError);
 });
 
 test("applyCoupon rejects invalid input without changing the existing coupon", () => {
