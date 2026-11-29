@@ -111,3 +111,35 @@ test("an empty cart has no tax breakdown and zero tax-inclusive total", () => {
   assert.deepEqual(cart.taxBreakdown(), []);
   assert.equal(cart.totalWithTax(), 0);
 });
+
+test("taxBreakdown rounds once per tax category, not once per line item", () => {
+  const cart = new Cart();
+  // Two reduced-rate lines of 19 each: per-line floor(19*0.08)=1 would sum to 2,
+  // but combining first gives floor(38*0.08)=3. The invoice-style rule requires the latter.
+  cart.addItem({ sku: "food-a", unitPrice: 19, taxCategory: "reduced" });
+  cart.addItem({ sku: "food-b", unitPrice: 19, taxCategory: "reduced" });
+
+  const breakdown = cart.taxBreakdown();
+  assert.deepEqual(
+    breakdown.find((entry) => entry.taxCategory === "reduced"),
+    { taxCategory: "reduced", rate: 0.08, subtotal: 38, tax: 3 },
+  );
+});
+
+test("addItem rejects prototype-property taxCategory values, not just unknown strings", () => {
+  const cart = new Cart();
+  assert.throws(() => cart.addItem({ sku: "A", unitPrice: 100, taxCategory: "__proto__" }), RangeError);
+  assert.throws(() => cart.addItem({ sku: "B", unitPrice: 100, taxCategory: "constructor" }), RangeError);
+  assert.throws(() => cart.addItem({ sku: "C", unitPrice: 100, taxCategory: "toString" }), RangeError);
+});
+
+test("removing the last item of a tax category drops it from taxBreakdown and totalWithTax", () => {
+  const cart = new Cart();
+  cart.addItem({ sku: "food", unitPrice: 333, taxCategory: "reduced" });
+  cart.addItem({ sku: "goods", unitPrice: 301, taxCategory: "standard" });
+
+  cart.removeItem("food");
+
+  assert.deepEqual(cart.taxBreakdown(), [{ taxCategory: "standard", rate: 0.1, subtotal: 301, tax: 30 }]);
+  assert.equal(cart.totalWithTax(), 331);
+});
