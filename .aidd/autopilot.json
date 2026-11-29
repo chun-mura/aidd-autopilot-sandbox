@@ -1,6 +1,5 @@
 {
   "schema_version": 1,
   "base_branch": "develop",
-  "limits": { "max_usd": 99 },
-  "unknown_key": true
+  "limits": { "max_usd": 2 }
 }
